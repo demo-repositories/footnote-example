@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { RichText } from "@/components/elements/rich-text";
 import { SanityImage } from "@/components/elements/sanity-image";
 import { TableOfContent } from "@/components/elements/table-of-content";
+import { Footnotes } from "@/components/footnotes";
+import { FootnotesProvider } from "@/components/footnotes-context";
 import { ArticleJsonLd } from "@/components/json-ld";
 import { client } from "@/lib/sanity/client";
 import { sanityFetch } from "@/lib/sanity/live";
 import { queryBlogPaths, queryBlogSlugPageData } from "@/lib/sanity/query";
 import { getSEOMetadata } from "@/lib/seo";
+import { extractFootnotes } from "@/utils/footnotes";
 
 const logger = new Logger("BlogSlug");
 
@@ -87,36 +90,42 @@ export default async function BlogSlugPage({
   }
   const { title, description, image, richText } = data ?? {};
 
-  return (
-    <div className="container mx-auto my-16 px-4 md:px-6">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
-        <main>
-          <ArticleJsonLd article={data} />
-          <header className="mb-8">
-            <h1 className="mt-2 font-bold text-4xl">{title}</h1>
-            <p className="mt-4 text-lg text-muted-foreground">{description}</p>
-          </header>
-          {image && (
-            <div className="mb-12">
-              <SanityImage
-                alt={title}
-                className="h-auto w-full rounded-lg"
-                height={900}
-                image={image}
-                loading="eager"
-                width={1600}
-              />
-            </div>
-          )}
-          <RichText richText={richText} />
-        </main>
+  // Extract footnotes from richText
+  const footnotes = extractFootnotes(richText);
 
-        <div className="hidden lg:block">
-          <div className="sticky top-4 rounded-lg">
-            <TableOfContent richText={richText ?? []} />
+  return (
+    <FootnotesProvider initialFootnotes={footnotes}>
+      <div className="container mx-auto my-16 px-4 md:px-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
+          <main>
+            <ArticleJsonLd article={data} />
+            <header className="mb-8">
+              <h1 className="mt-2 font-bold text-4xl">{title}</h1>
+              <p className="mt-4 text-lg text-muted-foreground">{description}</p>
+            </header>
+            {image && (
+              <div className="mb-12">
+                <SanityImage
+                  alt={title}
+                  className="h-auto w-full rounded-lg"
+                  height={900}
+                  image={image}
+                  loading="eager"
+                  width={1600}
+                />
+              </div>
+            )}
+            <RichText richText={richText} />
+            <Footnotes />
+          </main>
+
+          <div className="hidden lg:block">
+            <div className="sticky top-4 rounded-lg">
+              <TableOfContent richText={richText ?? []} />
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </FootnotesProvider>
   );
 }

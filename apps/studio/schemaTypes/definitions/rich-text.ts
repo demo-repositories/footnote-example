@@ -37,6 +37,18 @@ const richTextMembers = [
             }),
           ],
         },
+        {
+          name: "footnote",
+          type: "object",
+          title: "Footnote",
+          fields: [
+            defineField({
+              name: "text",
+              type: "text",
+              rows: 2,
+            }),
+          ],
+        }
       ],
       decorators: [
         { title: "Strong", value: "strong" },

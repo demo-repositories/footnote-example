@@ -7,12 +7,16 @@ import { useCallback, useMemo } from "react";
 
 import type { QueryHomePageDataResult } from "@/lib/sanity/sanity.types";
 import type { PageBuilderBlockTypes } from "@/types";
+import { Footnotes } from "./footnotes";
+import { FootnotesProvider } from "./footnotes-context";
 import { CTABlock } from "./sections/cta";
 import { FaqAccordion } from "./sections/faq-accordion";
 import { FeatureCardsWithIcon } from "./sections/feature-cards-with-icon";
 import { HeroBlock } from "./sections/hero";
 import { ImageLinkCards } from "./sections/image-link-cards";
 import { SubscribeNewsletter } from "./sections/subscribe-newsletter";
+import { extractFootnotesFromMultiple } from "@/utils/footnotes";
+import type { SanityRichTextProps } from "@/types";
 
 // More specific and descriptive type aliases
 type PageBuilderBlock = NonNullable<
@@ -148,6 +152,51 @@ function useBlockRenderer(id: string, type: string) {
 }
 
 /**
+ * Extracts footnotes from all blocks that contain RichText
+ */
+function extractFootnotesFromBlocks(
+  blocks: PageBuilderBlock[]
+): SanityRichTextProps[] {
+  const richTextArrays: SanityRichTextProps[] = [];
+
+  for (const block of blocks) {
+    // Extract richText from blocks that have it
+    if ("richText" in block && block.richText) {
+      richTextArrays.push(block.richText as SanityRichTextProps);
+    }
+
+    // Handle FAQ accordion which has faqs array with richText
+    if ("faqs" in block && Array.isArray(block.faqs)) {
+      for (const faq of block.faqs) {
+        if (faq && "richText" in faq && faq.richText) {
+          richTextArrays.push(faq.richText as SanityRichTextProps);
+        }
+      }
+    }
+
+    // Handle feature cards which may have richText in items
+    if ("items" in block && Array.isArray(block.items)) {
+      for (const item of block.items) {
+        if (item && "richText" in item && item.richText) {
+          richTextArrays.push(item.richText as SanityRichTextProps);
+        }
+      }
+    }
+
+    // Handle image link cards which may have richText
+    if ("cards" in block && Array.isArray(block.cards)) {
+      for (const card of block.cards) {
+        if (card && "richText" in card && card.richText) {
+          richTextArrays.push(card.richText as SanityRichTextProps);
+        }
+      }
+    }
+  }
+
+  return richTextArrays;
+}
+
+/**
  * PageBuilder component for rendering dynamic content blocks from Sanity CMS
  */
 export function PageBuilder({
@@ -163,16 +212,29 @@ export function PageBuilder({
     [id, type],
   );
 
+  // Extract footnotes from all blocks
+  const richTextArrays = useMemo(
+    () => extractFootnotesFromBlocks(blocks),
+    [blocks]
+  );
+  const footnotes = useMemo(
+    () => extractFootnotesFromMultiple(...richTextArrays),
+    [richTextArrays]
+  );
+
   if (!blocks.length) {
     return null;
   }
 
   return (
-    <main
-      className="mx-auto my-16 flex max-w-7xl flex-col gap-16"
-      data-sanity={containerDataAttribute}
-    >
-      {blocks.map(renderBlock)}
-    </main>
+    <FootnotesProvider initialFootnotes={footnotes}>
+      <main
+        className="mx-auto my-16 flex max-w-7xl flex-col gap-16"
+        data-sanity={containerDataAttribute}
+      >
+        {blocks.map(renderBlock)}
+        <Footnotes />
+      </main>
+    </FootnotesProvider>
   );
 }
